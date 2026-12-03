@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+from market import parse_symbols, quotes
 from optimizer import MAX_ASSETS, build_universe, optimize
 from presets import DEFAULT_PRESET, PRESETS
 
@@ -46,6 +47,20 @@ class OptimizeRequest(BaseModel):
 @app.get("/api/presets")
 def presets():
     return {"default": DEFAULT_PRESET, "max_assets": MAX_ASSETS, "presets": PRESETS}
+
+
+class ImportRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=20000)
+
+
+@app.post("/api/import")
+def import_symbols(req: ImportRequest):
+    found_symbols = parse_symbols(req.text)
+    symbols = found_symbols[:MAX_ASSETS]
+    if len(symbols) < 2:
+        raise HTTPException(422, "Paste at least two symbols, like NASDAQ:IONQ, NYSE:RGTI.")
+    found, missing = quotes(symbols)
+    return {"symbols": [{"ticker": t, "tv": tv} for t, tv in symbols], "quotes": found, "missing": missing, "total": len(found_symbols)}
 
 
 @app.post("/api/optimize")
@@ -113,3 +128,9 @@ def index():
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+import gradio as gr  # noqa: E402
+
+from agent_api import demo  # noqa: E402
+
+app = gr.mount_gradio_app(app, demo, path="/", mcp_server=True, ssr_mode=False)
