@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=3" />
+  <link rel="stylesheet" href="/static/style.css?v=6" />
   <script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" defer></script>
-  <script src="/static/app.js?v=3" defer></script>
+  <script src="/static/app.js?v=6" defer></script>
 </head>
 <body>
   <canvas id="field" aria-hidden="true"></canvas>
@@ -31,6 +31,7 @@
     <nav>
       <a href="#optimizer">Optimizer</a>
       <a href="#how">How it works</a>
+      <a href="#agent">AI &amp; API</a>
     </nav>
   </header>
 
@@ -49,6 +50,17 @@
         </div>
 
         <div class="chips" id="presets" role="tablist" aria-label="Scenarios"></div>
+
+        <details class="advanced tv-import">
+          <summary>Import from TradingView</summary>
+          <p class="hint">In TradingView, open your watchlist menu, choose <b>Export list</b> and drop the file here. Or paste symbols.</p>
+          <textarea id="tv-text" rows="2" spellcheck="false" aria-label="TradingView symbols" placeholder="NASDAQ:IONQ, NYSE:RGTI, NASDAQ:NVDA"></textarea>
+          <div class="tv-actions">
+            <label class="ghost">Choose .txt file<input type="file" id="tv-file" accept=".txt,text/plain" hidden /></label>
+            <button class="ghost" id="tv-load" type="button">Load stocks</button>
+          </div>
+          <p class="hint" id="tv-msg" role="status"></p>
+        </details>
 
         <div class="table-wrap">
           <table class="assets">
@@ -114,6 +126,8 @@
             <span class="muted small">equal weight</span>
           </div>
           <div class="holdings" id="holdings"></div>
+          <div class="tv-charts" id="tv-charts"></div>
+          <p class="tv-credit">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a></p>
         </div>
 
         <div class="panel">
@@ -135,8 +149,8 @@
         </div>
 
         <div class="loading" id="loading" hidden>
-          <div class="wave"><span></span><span></span><span></span><span></span><span></span></div>
-          <p>Running QAOA…</p>
+          <div class="lbox"><div class="qreg" id="qreg"></div>
+          <p id="loading-text">Running QAOA…</p></div>
         </div>
       </section>
     </section>
@@ -149,9 +163,28 @@
         <article class="step"><span class="num">03</span><h3>Run QAOA</h3><p>COBYLA tunes alternating cost and mixer layers so high-return, feasible portfolios are measured more often. The best valid measurement is the answer.</p></article>
         <article class="step"><span class="num">04</span><h3>Verify classically</h3><p>For up to 8 assets an exhaustive search is instant, so every QAOA answer is checked against the true optimum.</p></article>
       </div>
-      <p class="note">Data is illustrative, not live market data, and nothing here is investment advice. The quantum circuit runs on Qiskit Aer, a classical simulator, so it is slower than the exhaustive search at this size. The value is in the formulation, which carries over to quantum hardware.</p>
+      <p class="note">Presets are illustrative. Imported stocks use the last year of daily prices from Yahoo Finance: return is the trailing 1-year return, volatility is annualised from daily moves, and the strike is the current price. Past returns don't predict future ones, and nothing here is investment advice. The quantum circuit runs on Qiskit Aer, a classical simulator, so it is slower than the exhaustive search at this size. The value is in the formulation, which carries over to quantum hardware.</p>
+    </section>
+    <section id="agent" class="how agent">
+      <h2 class="section-title">Use it from your AI assistant</h2>
+      <p class="lead">The optimizer is also an MCP tool and an API. Connect it to Claude, Cursor or Hugging Face Chat and ask things like <i>"Pick 2 of NASDAQ:IONQ, NYSE:RGTI, NASDAQ:NVDA, NASDAQ:MSFT with total delta under 1.5."</i></p>
+      <div class="agent-grid">
+        <article class="step"><h3>MCP server</h3><pre><code>{
+  "mcpServers": {
+    "quantum-portfolio": {
+      "url": "https://carolbonk-quantum-portfolio-optimizer.hf.space/gradio_api/mcp/"
+    }
+  }
+}</code></pre></article>
+        <article class="step"><h3>Python</h3><pre><code>from gradio_client import Client
+
+client = Client("CarolBonk/Quantum_Portfolio_Optimizer")
+client.predict("NASDAQ:IONQ, NYSE:RGTI, NASDAQ:NVDA, NASDAQ:MSFT",
+               2, 1.5, 2, api_name="/optimize_portfolio")</code></pre></article>
+      </div>
     </section>
   </main>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
 
   <footer>
     <span>Built by <b>CarolBonk</b></span>
